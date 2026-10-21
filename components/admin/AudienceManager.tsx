@@ -5,11 +5,12 @@ import { AdminLayout } from "./AdminLayout";
 import { TicketPreviewModal, TicketPreviewData } from "./TicketPreviewModal";
 import { PurgeConfirmModal } from "./PurgeConfirmModal";
 import styles from "./AudienceManager.module.css";
-import { Search, RefreshCw, Trash2, Eye, Ban } from "lucide-react";
+import { Search, RefreshCw, Trash2, Eye, Ban, FileText, FileSpreadsheet } from "lucide-react";
 
 type Program = {
   id: string;
   title: string;
+  subtitle?: string | null;
   dayLabel: string | null;
 };
 
@@ -17,6 +18,7 @@ type AudienceRow = {
   bookingId: string;
   programId: string;
   programTitle: string;
+  programSubtitle?: string | null;
   seatLabel: string | null;
   fullName: string;
   contact: string;
@@ -147,6 +149,14 @@ export function AudienceManager() {
     }
   };
 
+  const handleExport = (format: "xlsx" | "pdf") => {
+    const params = new URLSearchParams({ format });
+    if (selectedProgramId && selectedProgramId !== "all") params.set("programId", selectedProgramId);
+    if (fromDate) params.set("from", fromDate);
+    if (toDate) params.set("to", toDate);
+    window.open(`/api/admin/reports/export?${params.toString()}`, "_blank");
+  };
+
   return (
     <AdminLayout>
       <div className={styles.pageWrapper}>
@@ -159,6 +169,14 @@ export function AudienceManager() {
             <p>Search attendee names or IG handles to retrieve lost screenshot tickets, cancel, or delete test records.</p>
           </div>
           <div className={styles.actionButtons}>
+            <button className={styles.refreshBtn} onClick={() => handleExport("xlsx")}>
+              <FileSpreadsheet size={15} />
+              <span>Export Excel</span>
+            </button>
+            <button className={styles.refreshBtn} onClick={() => handleExport("pdf")}>
+              <FileText size={15} />
+              <span>Export PDF</span>
+            </button>
             <button className={styles.purgeBtn} onClick={() => setPurgeModalOpen(true)}>
               <Trash2 size={15} />
               <span>Purge Test Bookings</span>
@@ -195,7 +213,7 @@ export function AudienceManager() {
               <option value="all">⚡ All Programs ({audience?.length ?? 0} bookings)</option>
               {(programs ?? []).map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.title}
+                  {p.title}{p.subtitle ? ` — ${p.subtitle}` : ""}
                 </option>
               ))}
             </select>
@@ -249,7 +267,12 @@ export function AudienceManager() {
                     <td>
                       <span className={styles.seatBadge}>{row.seatLabel ?? "—"}</span>
                     </td>
-                    <td>{row.programTitle}</td>
+                    <td>
+                      <div>{row.programTitle}</div>
+                      {row.programSubtitle && (
+                        <div style={{ color: "#93c5fd", fontSize: "0.76rem" }}>{row.programSubtitle}</div>
+                      )}
+                    </td>
                     <td>
                       <span className={row.status === "booked" ? styles.statusBooked : styles.statusCancelled}>
                         ● {row.status.toUpperCase()}

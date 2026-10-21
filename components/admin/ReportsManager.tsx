@@ -161,7 +161,7 @@ export function ReportsManager() {
               <option value="all">⚡ All Programs Combined</option>
               {programs.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.title}
+                  {p.title}{p.subtitle ? ` — ${p.subtitle}` : ""}
                 </option>
               ))}
             </select>

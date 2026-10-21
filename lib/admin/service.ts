@@ -118,6 +118,10 @@ export async function listAudience({ programId, from, to }: AudienceFilters = {}
       bookingId: bookings.id,
       programId: programs.id,
       programTitle: programs.title,
+      programSubtitle: programs.subtitle,
+      programDayLabel: programs.dayLabel,
+      programStartsAt: programs.startsAt,
+      programEndsAt: programs.endsAt,
       seatId: reservations.seatId,
       fullName: bookings.fullName,
       contact: bookings.contact,
@@ -137,6 +141,12 @@ export async function listAudience({ programId, from, to }: AudienceFilters = {}
     bookingId: row.bookingId,
     programId: row.programId,
     programTitle: row.programTitle,
+    programSubtitle: row.programSubtitle ?? null,
+    programDayLabel: row.programDayLabel ?? null,
+    programTimeSlot:
+      row.programStartsAt && row.programEndsAt
+        ? `${String(row.programStartsAt).slice(0, 5)} - ${String(row.programEndsAt).slice(0, 5)}`
+        : null,
     seatLabel: row.seatId ? (CANONICAL_SEATS_BY_ID.get(row.seatId)?.label ?? row.seatId) : null,
     fullName: row.fullName,
     contact: row.contact,
@@ -178,9 +188,44 @@ export async function cancelBookingAsAdmin(programId: string, bookingId: string,
 }
 
 export async function getReportRows(filters: AudienceFilters = {}) {
-  const rows = await listAudience(filters);
+  const [rows, allPrograms] = await Promise.all([
+    listAudience(filters),
+    getAdminPrograms(),
+  ]);
+
+  const targetPrograms = filters.programId
+    ? allPrograms.filter((p) => p.id === filters.programId)
+    : allPrograms;
+
+  const programSummary = targetPrograms.map((p) => {
+    const progRows = rows.filter((r) => r.programId === p.id);
+    const valid = progRows.filter((r) => r.status === "booked").length;
+    const cancelled = progRows.filter((r) => r.status === "cancelled").length;
+    const capacity = 495;
+    const occupancyRate = Math.round((valid / capacity) * 100);
+    return {
+      id: p.id,
+      slug: p.slug,
+      title: p.title,
+      subtitle: p.subtitle ?? null,
+      dayLabel: p.dayLabel ?? "—",
+      timeSlot:
+        p.startsAt && p.endsAt
+          ? `${String(p.startsAt).slice(0, 5)} - ${String(p.endsAt).slice(0, 5)}`
+          : "—",
+      capacity,
+      valid,
+      cancelled,
+      total: progRows.length,
+      occupancyRate,
+      bookingOpen: Boolean(p.bookingOpen),
+    };
+  });
+
   return {
     rows,
+    programSummary,
+    filters,
     summary: {
       total: rows.length,
       valid: rows.filter((row) => row.status === "booked").length,
