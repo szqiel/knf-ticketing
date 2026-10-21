@@ -150,7 +150,7 @@ export function AudienceManager() {
   };
 
   const handleExport = (format: "xlsx" | "pdf") => {
-    const params = new URLSearchParams({ format });
+    const params = new URLSearchParams({ format, t: String(Date.now()) });
     if (selectedProgramId && selectedProgramId !== "all") params.set("programId", selectedProgramId);
     if (fromDate) params.set("from", fromDate);
     if (toDate) params.set("to", toDate);
