@@ -10,6 +10,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx db/seed.ts",
+    "db:backup": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env db/backup.ts",
     "test:e2e": "playwright test",
     "test:e2e:list": "playwright test --list",
     "test:load": "k6 run k6/seat-hold.js"

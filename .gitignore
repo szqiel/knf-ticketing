@@ -45,6 +45,7 @@ next-env.d.ts
 
 # scratch
 scratch/
+/backups
 # local scripts
 Start-Coolify-Server.bat
 
